@@ -88,7 +88,7 @@ VERSION = "0.2.0"
 #   market    全景大盘：全球指数/温度计/情绪/资金流
 #   stock     个股：单只 K 线 + 指标 + 策略信号
 #   analysis  分析：综合分析
-ENABLED_MODULES = ["market", "strategy", "stock", "analysis"]   # market=默认首页
+ENABLED_MODULES = ["market", "strategy", "stock", "analysis", "limit_board"]   # market=默认首页
 # active_mktcp 暂停（2026-09-29）：0AmV 活筹指数依赖东财 stock_zh_index_daily_em 成交额源，
 #   被 IP 限流（RemoteDisconnected）无可靠 fallback（缓存无成交额列/腾讯 amount 是成交量/新浪无成交额）。
 #   模块代码保留 modules/active_mktcap.py，待东财恢复或用户提供 0AmV 日线 CSV 即去注释重启用。

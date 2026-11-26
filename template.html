@@ -54,7 +54,7 @@ tbody tr:hover{background:var(--panel2)}
 #tip{position:fixed;z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font-size:11px;pointer-events:none;display:none;white-space:nowrap}
 .alert{background:var(--panel);border:1px solid var(--warn);color:var(--warn);padding:10px 14px;border-radius:6px;margin-bottom:14px}
 .placeholder{color:var(--muted);text-align:center;padding:60px 0;font-size:13px}
-.disclaimer{color:var(--muted);font-size:11px;text-align:center;padding:16px 0;border-top:1px solid var(--line);margin-top:16px}
+.disclaimer{color:var(--muted);font-size:11px;text-align:center;padding:16px 0;border-top:1px solid var(--line);margin-top:16px}.lb_ladder{display:flex;flex-direction:column;gap:8px}.lb_rung{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 12px}.lb_stk{font-weight:600;color:var(--gold);font-size:13px;margin-bottom:5px}.lb_cnt{color:var(--muted);font-weight:400;font-size:11px;margin-left:8px}.lb_names{display:flex;flex-wrap:wrap;gap:6px}.lb_sym{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:2px 8px;font-size:11px;color:var(--text)}
 </style>
 </head>
 <body>
@@ -72,6 +72,7 @@ tbody tr:hover{background:var(--panel2)}
   <div id="sec-active_mktcap" class="section"></div>
   <div id="sec-stock" class="section"></div>
   <div id="sec-analysis" class="section"></div>
+  <div id="sec-limit_board" class="section"></div>
   <div class="disclaimer">本看板为策略回测验证工具，收益为历史信号统计，非投资建议。不承诺涨跌、不自动下单。</div>
 </div>
 <div id="mask" onclick="closeDrawer()"></div>
@@ -80,7 +81,7 @@ tbody tr:hover{background:var(--panel2)}
 <script>
 var D = /*__DASH_DATA__*/null;
 // ===== 模块清单（4 大模块；未在 D.sections 的标构建中）=====
-var MODULES=[{key:"market",name:"全景大盘"},{key:"strategy",name:"策略"},{key:"stock",name:"个股"},{key:"analysis",name:"分析"}];
+var MODULES=[{key:"market",name:"全景大盘"},{key:"strategy",name:"策略"},{key:"stock",name:"个股"},{key:"analysis",name:"分析"},{key:"limit_board",name:"涨跌停"}];
 var HORIZON=5, curSym=null, curDate=null, curDwMode="day";
 var CHART_STATE={};
 function $(id){return document.getElementById(id)}
@@ -285,10 +286,47 @@ function drawSigDecay(){
 }
 // ===== nav =====
 function renderNav(){var nav=$("nav");var html="";for(var i=0;i<MODULES.length;i++){var m=MODULES[i];var en=D&&D.sections&&D.sections[m.key];html+='<button '+(en?"":"disabled")+' data-key="'+m.key+'">'+m.name+(en?"":"·构建中")+'</button>'}nav.innerHTML=html;var bs=nav.querySelectorAll("button");for(var i=0;i<bs.length;i++){bs[i].onclick=function(){if(this.disabled)return;showSection(this.dataset.key)}}showSection(D&&D.active||"strategy")}
-function showSection(key){var bs=document.querySelectorAll(".nav button");for(var i=0;i<bs.length;i++){bs[i].classList.toggle("active",bs[i].dataset.key==key)}var secs=document.querySelectorAll(".section");for(var i=0;i<secs.length;i++){secs[i].classList.toggle("active",secs[i].id=="sec-"+key)}if(key=="market")renderMarket();else if(key=="active_mktcap")renderActiveMktcap();else if(key=="strategy")renderStrategy();else if(key=="stock")renderStock();else if(key=="analysis")renderAnalysis();setTimeout(function(){if(key=="market"){drawDistM();drawBreadth()}else if(key=="active_mktcap")drawActiveMktcap();else if(key=="strategy"){drawCurve();drawDist();applyCost();drawSigTrack();drawSigDecay()}else if(key=="analysis"){}},50)}
-function toggleTheme(){var h=document.documentElement;h.setAttribute("data-theme",h.getAttribute("data-theme")=="dark"?"light":"dark");var cur=document.querySelector(".section.active");if(cur){if(cur.id=="sec-market")renderMarket();else if(cur.id=="sec-active_mktcap")renderActiveMktcap();else if(cur.id=="sec-strategy")renderStrategy();else if(cur.id=="sec-stock")renderStock();else if(cur.id=="sec-analysis")renderAnalysis()}}
+function showSection(key){var bs=document.querySelectorAll(".nav button");for(var i=0;i<bs.length;i++){bs[i].classList.toggle("active",bs[i].dataset.key==key)}var secs=document.querySelectorAll(".section");for(var i=0;i<secs.length;i++){secs[i].classList.toggle("active",secs[i].id=="sec-"+key)}if(key=="market")renderMarket();else if(key=="active_mktcap")renderActiveMktcap();else if(key=="strategy")renderStrategy();else if(key=="stock")renderStock();else if(key=="analysis")renderAnalysis();else if(key=="limit_board")renderLimitBoard();setTimeout(function(){if(key=="market"){drawDistM();drawBreadth()}else if(key=="active_mktcap")drawActiveMktcap();else if(key=="strategy"){drawCurve();drawDist();applyCost();drawSigTrack();drawSigDecay()}else if(key=="analysis"){}},50)}
+function toggleTheme(){var h=document.documentElement;h.setAttribute("data-theme",h.getAttribute("data-theme")=="dark"?"light":"dark");var cur=document.querySelector(".section.active");if(cur){if(cur.id=="sec-market")renderMarket();else if(cur.id=="sec-active_mktcap")renderActiveMktcap();else if(cur.id=="sec-strategy")renderStrategy();else if(cur.id=="sec-stock")renderStock();else if(cur.id=="sec-analysis")renderAnalysis();else if(cur.id=="sec-limit_board")renderLimitBoard()}}
 document.addEventListener("keydown",function(e){if(e.key=="Escape")closeDrawer()});
-window.addEventListener("resize",function(){var cur=document.querySelector(".section.active");if(!cur)return;if(cur.id=="sec-market")renderMarket();else if(cur.id=="sec-active_mktcap")renderActiveMktcap();else if(cur.id=="sec-strategy")showSection("strategy");else if(cur.id=="sec-stock"&&CHART_STATE["stockIdx"]!=null)drawStockK(CHART_STATE["stockIdx"]);else if(cur.id=="sec-analysis")renderAnalysis()});
+window.addEventListener("resize",function(){var cur=document.querySelector(".section.active");if(!cur)return;if(cur.id=="sec-market")renderMarket();else if(cur.id=="sec-active_mktcap")renderActiveMktcap();else if(cur.id=="sec-strategy")showSection("strategy");else if(cur.id=="sec-stock"&&CHART_STATE["stockIdx"]!=null)drawStockK(CHART_STATE["stockIdx"]);else if(cur.id=="sec-analysis")renderAnalysis();else if(cur.id=="sec-limit_board")renderLimitBoard()});
+var LB_DAY=0;
+function renderLimitBoard(){
+  var sec=secOf("limit_board");
+  var box=$("sec-limit_board");
+  if(!sec){box.innerHTML='<div class="placeholder">涨跌停模块构建中</div>';return}
+  if(sec.error){box.innerHTML='<div class="alert">'+sec.error+'</div>';return}
+  var days=sec.days||[];
+  if(!days.length){box.innerHTML='<div class="placeholder">无数据（东财涨停池仅保留近~20交易日，且需联网；--no-update 离线模式无此数据）</div>';return}
+  if(LB_DAY>=days.length)LB_DAY=0;
+  var d=days[LB_DAY];
+  var grp={};
+  for(var i=0;i<d.zt.length;i++){var s=d.zt[i].streak;if(!grp[s])grp[s]=[];grp[s].push(d.zt[i])}
+  var ldr=[];for(var s in grp)ldr.push(parseInt(s));
+  ldr.sort(function(a,b){return b-a});
+  var ladderHtml="";
+  for(var li=0;li<ldr.length;li++){
+    var st=ldr[li],items=grp[st];
+    ladderHtml+='<div class="lb_rung"><div class="lb_stk">'+st+'连板<span class="lb_cnt">'+items.length+'只</span></div><div class="lb_names">';
+    for(var ii=0;ii<items.length;ii++)ladderHtml+='<span class="lb_sym" title="首封 '+items[ii].first_seal+'">'+items[ii].name+'('+items[ii].sym.substr(2)+')</span>';
+    ladderHtml+='</div></div>';
+  }
+  var ztRows="";
+  for(var i=0;i<d.zt.length;i++){var x=d.zt[i];ztRows+='<tr><td class="l">'+x.sym.substr(2)+'</td><td class="l">'+x.name+'</td><td>'+(x.streak>=2?'<span style="color:var(--gold)">'+x.streak+'板</span>':'1')+'</td><td>'+x.first_seal+'</td><td>'+x.last_seal+'</td><td>'+x.close+'</td><td>'+x.board+'</td><td class="l" style="font-size:10px;color:var(--muted)">'+(x.industry||'')+'</td></tr>'}
+  var dtRows="";
+  for(var i=0;i<d.dt.length;i++){var x=d.dt[i];dtRows+='<tr><td class="l">'+x.sym.substr(2)+'</td><td class="l">'+x.name+'</td><td>'+(x.streak>=2?'<span style="color:var(--down)">'+x.streak+'板</span>':'1')+'</td><td>'+x.first_seal+'</td><td>'+x.last_seal+'</td><td>'+x.close+'</td><td>'+x.board+'</td><td class="l" style="font-size:10px;color:var(--muted)">'+(x.industry||'')+'</td></tr>'}
+  var opts="";for(var i=0;i<days.length;i++)opts+='<option value="'+i+'"'+(i==LB_DAY?' selected':'')+'>'+days[i].date+' (涨停'+days[i].zt_count+'/跌停'+days[i].dt_count+')</option>';
+  box.innerHTML='<div class="kpis">'
+    +'<div class="kpi"><div class="lbl">涨停</div><div class="val pos">'+d.zt_count+'</div><div class="sub">炸板已剔除</div></div>'
+    +'<div class="kpi"><div class="lbl">跌停</div><div class="val neg">'+d.dt_count+'</div><div class="sub">炸板已剔除</div></div>'
+    +'<div class="kpi"><div class="lbl">最高连板</div><div class="val" style="color:var(--gold)">'+(d.max_streak||0)+'板</div></div>'
+    +'<div class="kpi"><div class="lbl">交易日</div><div class="val" style="font-size:13px"><select id="lb_day" class="hsel" style="font-size:13px;width:auto">'+opts+'</select></div></div>'
+    +'</div>'
+    +'<div class="panel"><h3>连板天梯 · '+d.date+'（主板，收盘封板，hover看首封时间）</h3><div class="lb_ladder">'+(ladderHtml||'<div class="placeholder">当日无涨停</div>')+'</div></div>'
+    +'<div class="panel"><h3>涨停清单 · '+d.date+'（按连板降序，炸板已剔除）</h3><div class="tbl-wrap"><table><thead><tr><th class="l">代码</th><th class="l">名称</th><th>连板</th><th>首次封板</th><th>最后封板</th><th>收盘</th><th>板别</th><th class="l">行业</th></tr></thead><tbody>'+ztRows+'</tbody></table></div></div>'
+    +'<div class="panel"><h3>跌停清单 · '+d.date+'（按连板降序，炸板已剔除）</h3><div class="tbl-wrap"><table><thead><tr><th class="l">代码</th><th class="l">名称</th><th>连板</th><th>首次跌停</th><th>最后跌停</th><th>收盘</th><th>板别</th><th class="l">行业</th></tr></thead><tbody>'+dtRows+'</tbody></table></div></div>';
+  var sel=$("lb_day");if(sel)sel.onchange=function(){LB_DAY=parseInt(sel.value);renderLimitBoard()};
+}
 function init(){if(!D){document.getElementById("alerts").innerHTML='<div class="alert">⚠ 数据加载失败：HTML 内没有找到数据。请重新运行 run.py 生成看板。</div>';return}$("asof").textContent="数据截止 "+(D.meta.data_asof||"?")+"　耗时 "+(D.meta.elapsed_sec||0)+"s";bindChart("cvK",null,null);renderNav()}
 init();
 </script>
