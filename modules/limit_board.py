@@ -52,13 +52,15 @@ def build(ctx):
                 })
         d -= _dt.timedelta(days=1)
         back += 1
-    days.reverse()
+    # days 从今日往前拉，新在前（days[0]=最新日）；不 reverse，latest/asof/前端默认都取 days[0]
     ladder = _ladder(days[0]["zt"]) if days else []
+    industry_heat = _industry_heat(days)
     return {
         "asof": days[0]["date"] if days else None,
         "days": days,
         "ladder": ladder,
         "latest": days[0] if days else None,
+        "industry_heat": industry_heat,
         "lookback": LOOKBACK_DAYS,
         "source": "东财涨停板池(含封板时间, 不依赖本地ohlcv)",
     }
@@ -125,6 +127,30 @@ def _ladder(zt_list):
             {"sym": x["sym"], "name": x["name"], "first_seal": x["first_seal"]})
     return [{"streak": s, "count": len(grp[s]), "items": grp[s]}
             for s in sorted(grp, reverse=True)]
+
+
+def _industry_heat(days):
+    """行业涨停分布 + 近 N 日行业热度矩阵。days 最新在前；矩阵按旧→新展示（左旧右新）。"""
+    if not days:
+        return {}
+    latest = {}
+    for x in days[0]["zt"]:
+        ind = x.get("industry") or "未分类"
+        latest[ind] = latest.get(ind, 0) + 1
+    latest_list = [{"industry": k, "count": v}
+                   for k, v in sorted(latest.items(), key=lambda x: -x[1])]
+    chrono = list(reversed(days))          # 旧→新
+    dates = [d["date"][5:] for d in chrono]   # MM-DD，左旧右新
+    heat = {}
+    for di, d in enumerate(chrono):
+        for x in d["zt"]:
+            ind = x.get("industry") or "未分类"
+            heat.setdefault(ind, [0] * len(chrono))
+            heat[ind][di] += 1
+    matrix = [{"industry": ind, "counts": counts, "total": sum(counts)}
+              for ind, counts in heat.items()]
+    matrix.sort(key=lambda x: -x["total"])
+    return {"dates": dates, "latest": latest_list, "matrix": matrix}
 
 
 def _is_main(code):

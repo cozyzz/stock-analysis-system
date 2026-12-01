@@ -315,6 +315,30 @@ function renderLimitBoard(){
   for(var i=0;i<d.zt.length;i++){var x=d.zt[i];ztRows+='<tr><td class="l">'+x.sym.substr(2)+'</td><td class="l">'+x.name+'</td><td>'+(x.streak>=2?'<span style="color:var(--gold)">'+x.streak+'板</span>':'1')+'</td><td>'+x.first_seal+'</td><td>'+x.last_seal+'</td><td>'+x.close+'</td><td>'+x.board+'</td><td class="l" style="font-size:10px;color:var(--muted)">'+(x.industry||'')+'</td></tr>'}
   var dtRows="";
   for(var i=0;i<d.dt.length;i++){var x=d.dt[i];dtRows+='<tr><td class="l">'+x.sym.substr(2)+'</td><td class="l">'+x.name+'</td><td>'+(x.streak>=2?'<span style="color:var(--down)">'+x.streak+'板</span>':'1')+'</td><td>'+x.first_seal+'</td><td>'+x.last_seal+'</td><td>'+x.close+'</td><td>'+x.board+'</td><td class="l" style="font-size:10px;color:var(--muted)">'+(x.industry||'')+'</td></tr>'}
+  var ih=sec.industry_heat||{};
+  var indHtml="";
+  if(ih.latest&&ih.latest.length){
+    indHtml='<div class="panel"><h3>当日行业涨停分布 · '+d.date+'（主板，炸板已剔除）</h3><div class="tbl-wrap"><table><thead><tr><th class="l">行业</th><th>涨停数</th></tr></thead><tbody>';
+    for(var i=0;i<ih.latest.length;i++)indHtml+='<tr><td class="l">'+ih.latest[i].industry+'</td><td>'+ih.latest[i].count+'</td></tr>';
+    indHtml+='</tbody></table></div></div>';
+    if(ih.matrix&&ih.matrix.length&&ih.dates&&ih.dates.length){
+      var maxC=0;
+      for(var i=0;i<ih.matrix.length;i++)for(var j=0;j<ih.matrix[i].counts.length;j++)maxC=Math.max(maxC,ih.matrix[i].counts[j]);
+      indHtml+='<div class="panel"><h3>近'+ih.dates.length+'日行业热度矩阵 · 涨停数（色深=多，看热点轮动）</h3><div class="tbl-wrap" style="overflow-x:auto"><table><thead><tr><th class="l">行业</th>';
+      for(var j=0;j<ih.dates.length;j++)indHtml+='<th>'+ih.dates[j]+'</th>';
+      indHtml+='<th>合计</th></tr></thead><tbody>';
+      for(var i=0;i<ih.matrix.length;i++){
+        indHtml+='<tr><td class="l">'+ih.matrix[i].industry+'</td>';
+        for(var j=0;j<ih.matrix[i].counts.length;j++){
+          var c=ih.matrix[i].counts[j];
+          var op=maxC>0?c/maxC:0;
+          indHtml+='<td style="background:rgba(255,77,79,'+(0.15+op*0.8).toFixed(2)+');'+(c>0?'color:#fff':'color:var(--muted)')+'">'+(c>0?c:'·')+'</td>';
+        }
+        indHtml+='<td>'+ih.matrix[i].total+'</td></tr>';
+      }
+      indHtml+='</tbody></table></div></div>';
+    }
+  }
   var opts="";for(var i=0;i<days.length;i++)opts+='<option value="'+i+'"'+(i==LB_DAY?' selected':'')+'>'+days[i].date+' (涨停'+days[i].zt_count+'/跌停'+days[i].dt_count+')</option>';
   box.innerHTML='<div class="kpis">'
     +'<div class="kpi"><div class="lbl">涨停</div><div class="val pos">'+d.zt_count+'</div><div class="sub">炸板已剔除</div></div>'
@@ -324,7 +348,7 @@ function renderLimitBoard(){
     +'</div>'
     +'<div class="panel"><h3>连板天梯 · '+d.date+'（主板，收盘封板，hover看首封时间）</h3><div class="lb_ladder">'+(ladderHtml||'<div class="placeholder">当日无涨停</div>')+'</div></div>'
     +'<div class="panel"><h3>涨停清单 · '+d.date+'（按连板降序，炸板已剔除）</h3><div class="tbl-wrap"><table><thead><tr><th class="l">代码</th><th class="l">名称</th><th>连板</th><th>首次封板</th><th>最后封板</th><th>收盘</th><th>板别</th><th class="l">行业</th></tr></thead><tbody>'+ztRows+'</tbody></table></div></div>'
-    +'<div class="panel"><h3>跌停清单 · '+d.date+'（按连板降序，炸板已剔除）</h3><div class="tbl-wrap"><table><thead><tr><th class="l">代码</th><th class="l">名称</th><th>连板</th><th>首次跌停</th><th>最后跌停</th><th>收盘</th><th>板别</th><th class="l">行业</th></tr></thead><tbody>'+dtRows+'</tbody></table></div></div>';
+    +'<div class="panel"><h3>跌停清单 · '+d.date+'（按连板降序，炸板已剔除）</h3><div class="tbl-wrap"><table><thead><tr><th class="l">代码</th><th class="l">名称</th><th>连板</th><th>首次跌停</th><th>最后跌停</th><th>收盘</th><th>板别</th><th class="l">行业</th></tr></thead><tbody>'+dtRows+'</tbody></table></div></div>'+indHtml;
   var sel=$("lb_day");if(sel)sel.onchange=function(){LB_DAY=parseInt(sel.value);renderLimitBoard()};
 }
 function init(){if(!D){document.getElementById("alerts").innerHTML='<div class="alert">⚠ 数据加载失败：HTML 内没有找到数据。请重新运行 run.py 生成看板。</div>';return}$("asof").textContent="数据截止 "+(D.meta.data_asof||"?")+"　耗时 "+(D.meta.elapsed_sec||0)+"s";bindChart("cvK",null,null);renderNav()}
