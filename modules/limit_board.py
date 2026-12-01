@@ -125,7 +125,9 @@ def _ladder(zt_list):
     for x in zt_list:
         grp.setdefault(x["streak"], []).append(
             {"sym": x["sym"], "name": x["name"], "first_seal": x["first_seal"]})
-    return [{"streak": s, "count": len(grp[s]), "items": grp[s]}
+    # 组内按首次封板时间升序（最早封板的在前，直观对比谁先封板）
+    return [{"streak": s, "count": len(grp[s]),
+             "items": sorted(grp[s], key=lambda i: i["first_seal"])}
             for s in sorted(grp, reverse=True)]
 
 
